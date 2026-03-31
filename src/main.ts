@@ -2,13 +2,14 @@
  * TypeScript + Zustand 5 Store Pattern Demo
  *
  * 演示内容：
- * 1. 创建 store
+ * 1. 创建 store（见 src/store.ts 与下方 counterStore）
  * 2. 读取状态
  * 3. 修改状态
  * 4. 订阅变化
  */
 
 import { createStore } from 'zustand/vanilla'
+import sharedStore from './store'
 
 // ============================================
 // 1. 创建 Store（Zustand 5 风格）
@@ -23,7 +24,6 @@ interface CounterState {
   setName: (name: string) => void
 }
 
-// 使用 createStore 创建 vanilla store
 const counterStore = createStore<CounterState>((set) => ({
   count: 0,
   name: 'Alice',
@@ -121,11 +121,21 @@ console.log('6. 在回调中比较字段值来监听特定变化')
 
 console.log('\n=== Demo 完成 ===')
 
-// 在 DOM 上展示
+// 在 DOM 上展示 + 绑定 store.ts 导出的共享 store
 const app = document.getElementById('app')!
 app.innerHTML = `
   <h1>Zustand 5 Store Pattern Demo</h1>
-  <p>打开控制台查看输出</p>
+  <p>打开控制台查看 <code>createStore</code> 演示日志；页面按钮使用 <code>src/store.ts</code>。</p>
+  <section id="shared-panel" style="margin:1rem 0;padding:1rem;border:1px solid #333;border-radius:8px;max-width:420px">
+    <h2 style="margin-top:0">共享 Store（store.ts）</h2>
+    <p id="shared-state"></p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button type="button" id="btn-inc">count +1</button>
+      <button type="button" id="btn-dec">count -1</button>
+      <button type="button" id="btn-msg">切换 message</button>
+      <button type="button" id="btn-reset">reset</button>
+    </div>
+  </section>
   <h2>完整代码</h2>
   <pre>${`import { createStore } from 'zustand/vanilla'
 
@@ -158,3 +168,27 @@ const unsubscribe = counterStore.subscribe((state, prevState) => {
   console.log('count:', prevState.count, '->', state.count)
 })`}</pre>
 `
+
+function renderShared() {
+  const el = document.getElementById('shared-state')
+  if (!el) return
+  const s = sharedStore.getState()
+  el.textContent = `count: ${s.count} — message: ${s.message}`
+}
+
+renderShared()
+sharedStore.subscribe(renderShared)
+
+document.getElementById('btn-inc')?.addEventListener('click', () => {
+  sharedStore.getState().increment()
+})
+document.getElementById('btn-dec')?.addEventListener('click', () => {
+  sharedStore.getState().decrement()
+})
+document.getElementById('btn-msg')?.addEventListener('click', () => {
+  const m = sharedStore.getState().message
+  sharedStore.getState().setMessage(m.includes('!') ? 'Hello Zustand 5' : 'Hello Zustand 5!')
+})
+document.getElementById('btn-reset')?.addEventListener('click', () => {
+  sharedStore.getState().reset()
+})
